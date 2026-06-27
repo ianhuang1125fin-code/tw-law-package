@@ -129,8 +129,7 @@
   </section>
 
   <footer>
-    <span class="mode" id="modeBadge"></span><br/>
-    © 2026 黃楷鈞 (Ian Huang) · MIT License · GitHub
+    © 2026 黃楷鈞 (Ian Huang) · MIT License · <a href="https://github.com/ianhuang1125fin-code/tw-law-package" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none">GitHub</a>
   </footer>
 </div>
 
@@ -162,9 +161,6 @@ function rank(n){
 }
 
 document.addEventListener("DOMContentLoaded",async ()=>{
-  const b=$("#modeBadge");
-  if(LIVE){b.textContent="即時資料："+API_BASE;b.className="mode live";}
-  else{b.textContent="尚未設定後端（API_BASE）— 可瀏覽法規名稱，但無法抓取全文";b.className="mode sample";}
   try{
     const r=await fetch("laws-index.json");
     INDEX=await r.json();
