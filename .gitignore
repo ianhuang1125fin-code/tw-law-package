@@ -1,0 +1,19 @@
+# 相依套件
+node_modules/
+
+# wrangler 本機快取／暫存（可能含登入憑證資訊，務必排除）
+.wrangler/
+.dev.vars
+.env
+
+# 作業系統雜物
+.DS_Store
+Thumbs.db
+
+# 編輯器
+.vscode/
+.idea/
+
+# 日誌
+*.log
+npm-debug.log*

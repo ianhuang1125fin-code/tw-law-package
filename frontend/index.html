@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>自選法規打包下載</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    --bg1:#F5F0E4; --bg2:#ECE3D1; --card:#FEFDFB; --ink:#221E16; --muted:#6E6451;
+    --gold:#A6862F; --gold-soft:#EFE7D2; --line:#E3DAC4;
+    --sans:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    --serif:"Noto Serif TC",Georgia,"Songti TC",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:linear-gradient(180deg,var(--bg1),var(--bg2));background-attachment:fixed;color:var(--ink);font-family:var(--sans);line-height:1.7;-webkit-font-smoothing:antialiased;min-height:100vh}
+  .container{max-width:1000px;margin:0 auto;padding:0 24px}
+
+  header{text-align:center;padding:46px 0 0}
+  .eyebrow{font-size:13px;letter-spacing:.42em;color:var(--gold);font-weight:500;margin-bottom:14px;padding-left:.42em}
+  header h1{font-size:46px;font-weight:900;letter-spacing:.06em;margin:0 0 8px}
+  header .subtitle{font-family:var(--serif);font-style:italic;font-size:18px;color:var(--muted);margin:0 0 26px}
+  .rule{height:2px;background:var(--gold);opacity:.6;margin:0 0 36px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(80,60,20,.04);padding:30px 32px;margin-bottom:26px}
+  .card-label{font-size:13px;letter-spacing:.34em;color:var(--gold);font-weight:500;display:flex;align-items:center;gap:16px;margin-bottom:22px;padding-left:.34em}
+  .card-label::after{content:"";flex:1;height:1px;background:var(--line)}
+  .step{font-family:var(--serif);font-weight:600;letter-spacing:0;color:var(--ink);margin-right:2px}
+
+  input[type=search]{width:100%;font-family:var(--sans);font-size:16px;padding:13px 16px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  input[type=search]:focus{outline:none;border-color:var(--gold)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .hint b{color:var(--gold);font-weight:500}
+
+  .types{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .types label{display:flex;align-items:center;gap:7px;font-size:13px;font-family:var(--serif);border:1px solid var(--line);border-radius:99px;padding:5px 14px;cursor:pointer;background:#fff;color:var(--muted)}
+  .types label.on{border-color:var(--gold);background:var(--gold-soft);color:#7d6420}
+  .types input{accent-color:var(--gold);width:15px;height:15px}
+
+  .lawscroll{margin-top:16px;max-height:330px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+  .lawrow{display:flex;align-items:flex-start;gap:11px;padding:10px 14px;cursor:pointer;border-bottom:1px solid #F1ECDF}
+  .lawrow:last-child{border-bottom:none}
+  .lawrow:hover{background:var(--gold-soft)}
+  .lawrow input{margin-top:5px;accent-color:var(--gold);flex:none;width:16px;height:16px}
+  .lawrow .nm{font-size:15px;font-family:var(--serif)}
+  .lawrow .tag{font-size:10.5px;color:#fff;background:var(--gold);border-radius:4px;padding:1px 6px;margin-left:6px;font-family:var(--sans);vertical-align:middle}
+  .lawrow .tag.off{background:#C9BE9F}
+  .empty-list{padding:18px 14px;color:var(--muted);font-size:14px}
+
+  .selbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px}
+  .selcount{font-size:14px;color:var(--muted)}
+  .selcount b{color:var(--ink);font-size:16px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+  .chip{font-size:13px;font-family:var(--serif);background:var(--gold-soft);border:1px solid var(--gold);color:#7d6420;border-radius:99px;padding:3px 12px;display:flex;gap:7px;align-items:center}
+  .chip button{background:none;border:none;color:#7d6420;cursor:pointer;font-size:14px;line-height:1;padding:0}
+  .btn{background:var(--ink);color:#fff;border:none;padding:14px 30px;border-radius:6px;font-size:15px;font-weight:500;letter-spacing:.18em;cursor:pointer;font-family:var(--sans);white-space:nowrap}
+  .btn:disabled{background:#C9BE9F;cursor:not-allowed}
+  .btn.ghost{background:none;color:var(--muted);border:1px solid var(--line);letter-spacing:.05em;padding:8px 14px;font-size:13px}
+
+  /* ② 設定表 */
+  #stepB{display:none}
+  .cfg{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:18px}
+  .cfgrow{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:13px 16px;border-bottom:1px solid #F1ECDF}
+  .cfgrow:last-child{border-bottom:none}
+  .cfgrow .nm{font-family:var(--serif);font-size:15.5px}
+  .cfgrow .nm small{display:block;font-family:var(--sans);font-size:11.5px;color:var(--muted);margin-top:2px}
+  .cfgrow .nm small.warn{color:#806814}
+  .cfgrow select{font-family:var(--sans);font-size:13.5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+  .cfgrow .histbox{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);white-space:nowrap;cursor:pointer}
+  .cfgrow .histbox input{accent-color:var(--gold);width:15px;height:15px}
+  .dlbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .dlnote{font-size:12.5px;color:var(--muted)}
+
+  footer{text-align:center;color:var(--muted);font-size:13px;letter-spacing:.05em;padding:30px 0 50px;border-top:1px solid var(--line);margin-top:10px}
+  footer .mode{display:inline-block;margin-bottom:10px;font-size:11.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--line)}
+  footer .mode.sample{background:#FBF4DF;border-color:#E4D49A;color:#806814}
+  footer .mode.live{background:var(--gold-soft);border-color:var(--gold);color:var(--gold)}
+
+  @media(max-width:680px){
+    header h1{font-size:34px}
+    .card{padding:24px 18px}
+    .cfgrow{grid-template-columns:1fr;gap:8px}
+    .btn{width:100%}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html{scroll-behavior:smooth}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="eyebrow">中華民國法規</div>
+    <h1>自選法規打包下載</h1>
+    <p class="subtitle">搜尋後勾選法規 → 抓取 → 打包下載</p>
+    <div class="rule"></div>
+  </header>
+
+  <!-- ① 搜尋並勾選 -->
+  <section class="card">
+    <div class="card-label"><span class="step">①</span>搜尋並勾選法規</div>
+    <input id="lawsearch" type="search" placeholder="搜尋法規名稱… 例如 專利、勞動、稅、著作權、公司" autocomplete="off" />
+    <p class="hint">搜尋涵蓋<b>全部法規名稱</b>，結果依<b>法位階</b>排序。勾選後按「抓取」才會擷取全文。<br>可<b>多次搜尋、分批勾選</b>——已勾選的法規會保留，不會因換關鍵字而消失。</p>
+    <div class="types" id="types">
+      <label class="on"><input type="checkbox" data-t="law" checked>法律 <span style="color:var(--muted);font-size:11px">法/律/條例/通則</span></label>
+      <label class="on"><input type="checkbox" data-t="order" checked>法規命令 <span style="color:var(--muted);font-size:11px">規則/細則/辦法/標準…</span></label>
+      <label class="on"><input type="checkbox" data-t="other" checked>其他 <span style="color:var(--muted);font-size:11px">行政規則等</span></label>
+    </div>
+    <div class="lawscroll" id="lawscroll"></div>
+    <div class="selbar">
+      <span class="selcount">已選 <b id="selCount">0</b> 部</span>
+      <div class="chips" id="chips"></div>
+      <button class="btn ghost" id="clearSel">清除</button>
+      <button class="btn" id="fetchBtn" disabled>抓 取</button>
+    </div>
+  </section>
+
+  <!-- ② 選格式打包 -->
+  <section class="card" id="stepB">
+    <div class="card-label"><span class="step">②</span>選擇格式，打包下載</div>
+    <div class="cfg" id="cfg"></div>
+    <div class="dlbar">
+      <button class="btn" id="dlBtn">打 包 下 載</button>
+      <span class="dlnote" id="dlNote">每部法各自選格式（PDF／Word／Markdown／純文字）。2 部以上自動打包成 ZIP，單部直接下載。PDF 由後端產生、文字可選取。沿革預設不含。</span>
+    </div>
+  </section>
+
+  <footer>
+    <span class="mode" id="modeBadge"></span><br/>
+    © 2026 黃楷鈞 (Ian Huang) · MIT License · GitHub
+  </footer>
+</div>
+
+<script>
+/* ════════ 設定：部署到 Pages 後填 Worker 網址（結尾不要斜線），留空＝示範資料 ════════ */
+const API_BASE = "https://tw-patent-law.ianhuang1125fin.workers.dev";
+
+/* ════════ 資料（由建置程式注入）════════ */
+let INDEX=[];   // 由同目錄 laws-index.json 載入（全部現行法規名稱）
+
+const LIVE=!!API_BASE;
+const $=(s)=>document.querySelector(s);
+const activeTypes=new Set(["law","order","other"]);
+const selected=new Map();   // p -> n
+const fetched=new Map();    // p -> {name, articles, history}
+const cfg=new Map();        // p -> {fmt, hist}
+
+function classify(name){
+  if(/(規程|規則|細則|辦法|綱要|標準|準則)$/.test(name)) return "order";
+  if(/(法|律|條例|通則)$/.test(name)) return "law";
+  return "other";
+}
+// 法位階排序權重：法→律→條例→通則→規程→規則→細則→辦法→綱要→標準→準則→其他
+function rank(n){
+  if(/規程$/.test(n))return 10; if(/規則$/.test(n))return 11; if(/細則$/.test(n))return 12;
+  if(/辦法$/.test(n))return 13; if(/綱要$/.test(n))return 14; if(/標準$/.test(n))return 15; if(/準則$/.test(n))return 16;
+  if(/條例$/.test(n))return 2; if(/通則$/.test(n))return 3; if(/律$/.test(n))return 1; if(/法$/.test(n))return 0;
+  return 20;
+}
+
+document.addEventListener("DOMContentLoaded",async ()=>{
+  const b=$("#modeBadge");
+  if(LIVE){b.textContent="即時資料："+API_BASE;b.className="mode live";}
+  else{b.textContent="尚未設定後端（API_BASE）— 可瀏覽法規名稱，但無法抓取全文";b.className="mode sample";}
+  try{
+    const r=await fetch("laws-index.json");
+    INDEX=await r.json();
+  }catch(e){
+    $("#lawscroll").innerHTML=`<div class="empty-list">找不到 laws-index.json。請確認它與本頁放在同一資料夾（部署到 Pages 時一起上傳）。</div>`;
+    return;
+  }
+  renderList("");
+  $("#lawsearch").oninput=(e)=>renderList(e.target.value.trim());
+  document.querySelectorAll("#types input").forEach(cb=>{
+    cb.onchange=()=>{cb.checked?activeTypes.add(cb.dataset.t):activeTypes.delete(cb.dataset.t);
+      cb.closest("label").classList.toggle("on",cb.checked);renderList($("#lawsearch").value.trim());};
+  });
+  $("#clearSel").onclick=()=>{selected.clear();syncChecks();renderChips();};
+  $("#fetchBtn").onclick=fetchSelected;
+  $("#dlBtn").onclick=download;
+});
+
+function renderList(q){
+  const wrap=$("#lawscroll");
+  let rows=INDEX.filter(l=>activeTypes.has(classify(l.n)));
+  if(q) rows=rows.filter(l=>l.n.includes(q));
+  rows.sort((a,b)=>rank(a.n)-rank(b.n)); // 依法位階排序
+  const total=rows.length; rows=rows.slice(0,80);
+  if(!rows.length){wrap.innerHTML=`<div class="empty-list">查無符合的法規。換個關鍵字，或勾回上方的法位階分類。</div>`;return;}
+  wrap.innerHTML="";
+  rows.forEach(l=>{
+    const row=document.createElement("label");row.className="lawrow";
+    row.innerHTML=`<input type="checkbox" data-p="${l.p}" ${selected.has(l.p)?"checked":""}>
+      <span class="nm">${esc(l.n)}</span>`;
+    row.querySelector("input").onchange=(e)=>{e.target.checked?selected.set(l.p,l.n):selected.delete(l.p);renderChips();};
+    wrap.appendChild(row);
+  });
+  if(total>rows.length) wrap.insertAdjacentHTML("beforeend",`<div class="empty-list">…符合 ${total} 部，僅顯示前 80 筆，請用搜尋縮小範圍。</div>`);
+}
+function syncChecks(){document.querySelectorAll('.lawrow input').forEach(i=>{i.checked=selected.has(i.dataset.p);});}
+function renderChips(){
+  const c=$("#chips");c.innerHTML="";
+  selected.forEach((n,p)=>{
+    const el=document.createElement("span");el.className="chip";
+    el.innerHTML=`${esc(n)} <button title="移除">×</button>`;
+    el.querySelector("button").onclick=()=>{selected.delete(p);syncChecks();renderChips();};
+    c.appendChild(el);
+  });
+  $("#selCount").textContent=selected.size;
+  $("#fetchBtn").disabled=selected.size===0;
+}
+
+async function fetchSelected(){
+  if(!LIVE){alert("尚未設定後端 API_BASE，無法抓取全文。\n請部署 Worker 後，在本檔原始碼最上方的 API_BASE 填入 Worker 網址（結尾不要斜線）。");return;}
+  const btn=$("#fetchBtn");btn.disabled=true;btn.textContent="抓 取 中 …";
+  fetched.clear();
+  for(const [p,n] of selected){
+    let articles=[],history="";
+    try{const r=await fetch(API_BASE+"/api/law?pcode="+encodeURIComponent(p));const d=await r.json();articles=d.articles||[];history=d.history||"";}catch(e){}
+    fetched.set(p,{name:n,articles,history});
+    if(!cfg.has(p)) cfg.set(p,{fmt:"pdf",hist:false});
+  }
+  // 移除已取消選取的設定
+  [...cfg.keys()].forEach(p=>{if(!fetched.has(p))cfg.delete(p);});
+  btn.textContent="抓 取";btn.disabled=false;
+  renderConfig();
+  $("#stepB").style.display="block";
+  $("#stepB").scrollIntoView({block:"start"});
+}
+
+function renderConfig(){
+  const wrap=$("#cfg");wrap.innerHTML="";
+  for(const [p,g] of fetched){
+    const c=cfg.get(p);
+    const hasFull = g.articles.length>0;
+    const sub = hasFull ? `已抓取 ${g.articles.length} 條${g.history?`・有沿革`:""}`
+                        : `未取得全文（該法可能不在來源，或暫時無回應）`;
+    const row=document.createElement("div");row.className="cfgrow";
+    row.innerHTML=`
+      <div class="nm">${esc(g.name)}<small class="${hasFull?'':'warn'}">${sub}</small></div>
+      <select data-p="${p}">
+        <option value="pdf">PDF</option>
+        <option value="doc">Word (.doc)</option>
+        <option value="md">Markdown</option>
+        <option value="txt">純文字</option>
+      </select>
+      <label class="histbox"><input type="checkbox" data-p="${p}" ${c.hist?"checked":""} ${g.history?"":"disabled"}>含沿革</label>`;
+    const sel=row.querySelector("select");sel.value=c.fmt;
+    sel.onchange=(e)=>{cfg.get(p).fmt=e.target.value;};
+    row.querySelector(".histbox input").onchange=(e)=>{cfg.get(p).hist=e.target.checked;};
+    wrap.appendChild(row);
+  }
+}
+
+/* ── 產生單部法的內容 ── */
+function lawHTML(g,withHist){
+  let h=`<h1 style="font-size:20pt;margin:0 0 4pt">${esc(g.name)}</h1>`;
+  if(withHist&&g.history) h+=`<h2 style="font-size:13pt;color:#7d6420;margin:14pt 0 4pt">修法沿革</h2><div style="white-space:pre-wrap;font-size:11pt">${esc(g.history)}</div>`;
+  if(g.articles.length) g.articles.forEach(a=>{
+    h+=`<h2 style="font-size:12pt;color:#7d6420;margin:14pt 0 2pt">第 ${esc(a.no)} 條</h2><div style="white-space:pre-wrap;font-size:12pt">${esc(a.content)}</div>`;
+  }); else h+=`<div style="font-size:11pt;color:#888">（未取得全文）</div>`;
+  return h;
+}
+function lawText(g,withHist,md){
+  let o=md?`# ${g.name}\n\n`:`${g.name}\n\n`;
+  if(withHist&&g.history) o+=md?`## 修法沿革\n\n${g.history}\n\n`:`【修法沿革】\n${g.history}\n\n`;
+  if(g.articles.length) g.articles.forEach(a=>o+=md?`## 第 ${a.no} 條\n\n${a.content}\n\n`:`第 ${a.no} 條\n${a.content}\n\n`);
+  else o+=`（未取得全文）\n`;
+  return o;
+}
+function docBlob(g,withHist){
+  const html=`\ufeff<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"></head>`
+    +`<body style="font-family:'Noto Serif TC','PMingLiU',serif;line-height:1.7">${lawHTML(g,withHist)}</body></html>`;
+  return new Blob([html],{type:"application/msword"});
+}
+// PDF 走瀏覽器原生列印：由瀏覽器負責分頁，多長都行、文字可選取、中文完美
+function fileName(name,ext){return name.replace(/[\\/:*?"<>|\s]+/g,"_")+"."+ext;}
+
+// 取得單部法的檔案 blob。PDF 交給 Worker 產生（伺服器端，可選取文字、可打包）
+async function buildFile(p){
+  const g=fetched.get(p),c=cfg.get(p);
+  if(c.fmt==="pdf"){
+    const r=await fetch(`${API_BASE}/api/pdf?pcode=${encodeURIComponent(p)}&hist=${c.hist?1:0}`);
+    if(!r.ok) throw new Error(`${g.name} 的 PDF 產生失敗（${r.status}）`);
+    return {name:fileName(g.name,"pdf"),blob:await r.blob()};
+  }
+  if(c.fmt==="doc") return {name:fileName(g.name,"doc"),blob:docBlob(g,c.hist)};
+  const md=c.fmt==="md";
+  return {name:fileName(g.name,md?"md":"txt"),
+    blob:new Blob([lawText(g,c.hist,md)],{type:(md?"text/markdown":"text/plain")+";charset=utf-8"})};
+}
+
+async function download(){
+  const btn=$("#dlBtn");btn.disabled=true;
+  const today=new Date().toISOString().slice(0,10);
+  const ps=[...fetched.keys()];
+  try{
+    if(ps.length===1){
+      btn.textContent="產 生 中 …";
+      const f=await buildFile(ps[0]);save(f.blob,f.name);
+    }else{
+      if(typeof JSZip!=="function"){alert("ZIP 套件未載入，請在一般瀏覽器開啟或部署後使用。");return;}
+      const zip=new JSZip();
+      for(let i=0;i<ps.length;i++){
+        btn.textContent=`處 理 中 … ${i+1}/${ps.length}`;
+        const f=await buildFile(ps[i]);zip.file(f.name,f.blob);
+      }
+      btn.textContent="壓 縮 中 …";
+      const z=await zip.generateAsync({type:"blob"});save(z,`自選法規打包_${today}.zip`);
+    }
+  }catch(e){alert("下載失敗："+e.message);}
+  finally{btn.textContent="打 包 下 載";btn.disabled=false;}
+}
+function save(blob,name){
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+</script>
+</body>
+</html>

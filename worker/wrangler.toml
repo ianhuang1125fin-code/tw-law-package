@@ -1,0 +1,13 @@
+name = "tw-patent-law"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+compatibility_flags = ["nodejs_compat"]
+
+# PDF 產生用：Browser Rendering（headless Chrome）。需在 Cloudflare 帳號啟用。
+browser = { binding = "BROWSER" }
+
+# KV 快取（法條 JSON + PDF）。建立後把 id 換成 wrangler 給你的那一串：
+#   npx wrangler kv namespace create LAW_CACHE
+[[kv_namespaces]]
+binding = "LAW_CACHE"
+id = "50ea5289212e4356913a6761ff29f78f"
